@@ -15,9 +15,6 @@ import org.openqa.selenium.WebDriver; // WebDriver: interface principal para con
 import org.openqa.selenium.firefox.FirefoxDriver; // FirefoxDriver: implementação do WebDriver para Firefox
 import org.openqa.selenium.support.ui.WebDriverWait; // WebDriverWait: aguarda condições explícitas
 
-// Importa WebDriverManager para gerenciar automaticamente o driver do navegador
-import io.github.bonigarcia.wdm.WebDriverManager;
-
 // Declaração da classe de testes para frames e janelas
 public class TesteFramesEJanelas {
     
@@ -25,9 +22,8 @@ public class TesteFramesEJanelas {
     private WebDriver driver;
     @Before
     public void inicializa() {
-        // Configura o driver do Firefox automaticamente
-        WebDriverManager.firefoxdriver().setup();
         // Instancia o FirefoxDriver e abre o navegador
+        // (o geckodriver é gerenciado automaticamente pelo Selenium Manager)
         driver = new FirefoxDriver();
         new WebDriverWait(driver, Duration.ofSeconds(5));
         // Carrega a página de teste (HTML local) no navegador
@@ -37,8 +33,10 @@ public class TesteFramesEJanelas {
 
     @After
     public void finalizar() {
-        // Fecha o navegador e encerra a sessão do WebDriver
-        driver.quit();
+        // Encerra o navegador e encerra a sessão do WebDriver
+        if (driver != null) {
+            driver.quit();
+        }
     }
 
     @Test

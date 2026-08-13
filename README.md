@@ -10,7 +10,6 @@ Testes automatizados de UI (**Selenium WebDriver** + **JUnit 4**) executados con
 - Maven
 - Selenium WebDriver 4.10
 - JUnit 4.13.2
-- WebDriverManager (gerencia o geckodriver)
 - Navegador Firefox
 
 ## Estrutura do projeto
@@ -56,7 +55,7 @@ mvn test
 
 Ou rode pela IDE (Eclipse/IntelliJ), executando as classes de teste em `src/test/java`.
 
-O `WebDriverManager` baixa o geckodriver automaticamente; o navegador Firefox precisa estar instalado na máquina.
+O geckodriver é baixado automaticamente pelo **Selenium Manager** (integrado ao Selenium 4); o navegador Firefox precisa estar instalado na máquina.
 
 ## Pipeline de CI (GitHub Actions)
 
