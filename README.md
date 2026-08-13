@@ -1,98 +1,68 @@
-🧪 Testes Automatizados com Selenium WebDriver
-Este repositório contém testes automatizados utilizando Selenium e JUnit.
+# Testes Automatizados com Selenium WebDriver e JUnit
 
-📘 Curso: Testes Manuais e Automatizados
-Atualmente estou realizando um curso para aprofundar meus conhecimentos em testes de software, tanto manuais quanto automatizados. O conteúdo do curso abrange os seguintes tópicos:
+[![Selenium + JUnit](https://github.com/ArthurSkl/testes-automatizados-selenium-junit/actions/workflows/selenium.yml/badge.svg)](https://github.com/ArthurSkl/testes-automatizados-selenium-junit/actions/workflows/selenium.yml)
 
-Introdução aos Testes de Software
+Testes automatizados de UI (**Selenium WebDriver** + **JUnit 4**) executados contra uma página HTML local de treinamento (`componentes.html`), cobrindo interações básicas de uma aplicação web.
 
-Fundamentos de Testes Funcionais
+## Tecnologias
 
-Automação Web com Selenium WebDriver
+- Java 11+
+- Maven
+- Selenium WebDriver 4.10
+- JUnit 4.13.2
+- WebDriverManager (gerencia o geckodriver)
+- Navegador Firefox
 
-Escrita de Casos de Teste com JUnit
+## Estrutura do projeto
 
-Manipulação de Elementos Web (Formulários, Tabelas, Alertas, etc.)
+O módulo Maven fica em `Eclipse/CursoSelenium/`:
 
-Estratégias de Sincronização (Esperas Implícitas e Explícitas)
+```text
+Eclipse/CursoSelenium/
+├── pom.xml
+└── src/
+    ├── main/
+    │   ├── java/
+    │   │   └── DSL.java                  # Camada de abstração de interações (Page DSL)
+    │   └── resources/
+    │       └── campo_treinamento/        # Páginas HTML locais usadas nos testes
+    │           ├── componentes.html
+    │           └── frame.html
+    └── test/
+        └── java/
+            ├── TesteAlert.java           # Alertas JS (simple, confirm, prompt)
+            ├── Testecadastro.java        # Fluxo de cadastro + validações obrigatórias
+            ├── TesteCampoTreinamento.java# Campos, radios, checkboxes, combos, botões e links
+            └── TesteFramesEJanelas.java  # Frames e janelas (popups)
+```
 
-Testes Orientados a Dados (Data-Driven)
+## Funcionalidades testadas
 
-Execução de Testes em Diferentes Navegadores
+| Classe | Cobertura |
+| --- | --- |
+| `TesteCampoTreinamento` | Campo de texto, textarea, radio button, checkbox, combos (único/múltiplo), botão, link e texto da página |
+| `Testecadastro` | Cadastro completo com sucesso + validações de campos obrigatórios (nome, sobrenome, sexo, vegetariano, esportista) |
+| `TesteAlert` | Alertas JS: `alert`, `confirm` (OK/Cancel) e `prompt` |
+| `TesteFramesEJanelas` | Interação com frames e janelas pop-up |
 
-Boas Práticas em Frameworks de Testes
+## Como executar
 
-Este repositório inclui exemplos práticos e exercícios baseados nos tópicos abordados no curso.
+Pelo terminal (na pasta do módulo):
 
-🔧 Pré-requisitos
-Para executar os testes, é necessário ter:
-
-Java (JDK 8 ou superior)
-
-Navegador Firefox instalado
-
-Gerenciador de dependências (Maven ou Gradle, se necessário)
-
-O driver Gecko (Firefox), gerenciado automaticamente com WebDriverManager
-
-✅ Funcionalidades Testadas
-Os testes são executados em um arquivo HTML local que simula um formulário. A seguir, as funcionalidades validadas:
-
-🖊️ testeTestField
-Testa o preenchimento de um campo de texto comum (input).
-
-📝 deveInteragirComTextArea
-Verifica a escrita dentro de um campo do tipo textarea.
-
-🔘 deveInteragirComRadioButton
-Testa a seleção de um botão do tipo radio.
-
-☑️ deveInteragirComCheckBox
-Testa a marcação de uma opção do tipo checkbox.
-
-🔽 deveInteragirComCombo
-Seleciona uma opção em um menu suspenso (select com escolha única).
-
-📋 deveVerificarValoresCombo
-Valida se o menu suspenso contém uma quantidade esperada de opções e se uma opção específica (“Mestrado”) está presente.
-
-🔀 deveVerificarValoresComboMultiplo
-Seleciona e desmarca múltiplas opções em um select com seleção múltipla, e verifica o total de itens selecionados.
-
-🗂️ Estrutura do Projeto
-Os testes estão localizados na classe TesteCampoTreinamento.java.
-
-O arquivo HTML utilizado nos testes está no caminho:
-
-css
-Copiar
-Editar
-src/main/resources/campo_treinamento/componentes.html
-Esse arquivo deve conter os elementos com os seguintes IDs esperados:
-
-elementosForm:nome
-
-elementosForm:sugestoes
-
-elementosForm:sexo:0
-
-elementosForm:comidaFavorita:2
-
-elementosForm:escolaridade
-
-elementosForm:esportes
-
-▶️ Como Executar os Testes
-Você pode executar os testes por sua IDE (como Eclipse ou IntelliJ) ou via terminal (caso utilize Maven):
-
-bash
-Copiar
-Editar
+```bash
+cd Eclipse/CursoSelenium
 mvn test
-💡 Observações Finais
-A janela do navegador é redimensionada para 600x400 para garantir consistência visual nos testes.
+```
 
-O WebDriverManager cuida automaticamente da instalação e configuração do driver do Firefox.
+Ou rode pela IDE (Eclipse/IntelliJ), executando as classes de teste em `src/test/java`.
 
-Os testes usam Assert do JUnit para verificar os comportamentos esperados.
+O `WebDriverManager` baixa o geckodriver automaticamente; o navegador Firefox precisa estar instalado na máquina.
 
+## Pipeline de CI (GitHub Actions)
+
+O workflow `.github/workflows/selenium.yml`:
+
+1. `actions/setup-java@v4` com Temurin 11.
+2. Instala Firefox e `xvfb` no runner.
+3. Executa `mvn test` com `xvfb-run` (navegador headless).
+4. Em falha, publica os relatórios do surefire como artifact.

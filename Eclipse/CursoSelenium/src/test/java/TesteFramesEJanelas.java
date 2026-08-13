@@ -98,8 +98,5 @@ public class TesteFramesEJanelas {
         driver.switchTo().window(mainHandle);
         // Na janela principal, escreve em outro textarea
         driver.findElement(By.tagName("textarea")).sendKeys("Escreveu janela principal !");
-        
-        // Encerra toda a sessão e fecha todos os navegadores
-        driver.quit();
     }
 }
