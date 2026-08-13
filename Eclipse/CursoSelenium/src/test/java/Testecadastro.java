@@ -50,6 +50,7 @@ public class Testecadastro {
         // Localiza o elemento <select> de escolaridade
         dsl.selecionarCombo("elementosForm:escolaridade","Mestrado");
         dsl.selecionarCombo("elementosForm:esportes", "Natacao");
+        dsl.escreve("elementosForm:sugestoes", "Sem nem uma sugestão");
         dsl.clicarBotao("elementosForm:cadastrar");
        
       
@@ -68,7 +69,7 @@ public class Testecadastro {
         // Verifica a escolaridade exibida (valor em lowercase conforme HTML)
         Assert.assertEquals("Escolaridade: mestrado",dsl.obterTexto("descEscolaridade"));
         // Verifica esporte selecionado
-        Assert.assertEquals("Esportes: O que eh esporte?",dsl.obterTexto("descEsportes"));
+        Assert.assertEquals("Esportes: Natacao",dsl.obterTexto("descEsportes"));
         // Verifica sugestões apresentadas
         Assert.assertEquals("Sugestoes: Sem nem uma sugestão",dsl.obterTexto("descSugestoes"));
     }
