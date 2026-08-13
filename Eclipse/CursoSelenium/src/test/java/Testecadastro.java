@@ -66,7 +66,7 @@ public class Testecadastro {
         Assert.assertEquals("Comida: Pizza", 
         		dsl.obterTexto("descComida"));
         // Verifica a escolaridade exibida (valor em lowercase conforme HTML)
-        Assert.assertEquals("Escolaridade: superior",dsl.obterTexto("descEscolaridade"));
+        Assert.assertEquals("Escolaridade: mestrado",dsl.obterTexto("descEscolaridade"));
         // Verifica esporte selecionado
         Assert.assertEquals("Esportes: O que eh esporte?",dsl.obterTexto("descEsportes"));
         // Verifica sugestões apresentadas
