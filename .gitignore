@@ -1,60 +1,11 @@
-
-# Eclipse
-.metadata/
-*.tmp
-*.bak
-*.swp
-*~.nib
-.localhistory/
-.loadpath
-.recommenders/
-.project
-.classpath
-.settings/
-
-# Build
-bin/
-build/
 target/
-out/
-
-# Maven
-log/
-logs/
-*.log
-.mvn/timing.properties
-!**/src/main/**/log/
-!**/src/test/**/log/
-
-# Gradle
-.gradle/
-build/
-
-# IntelliJ (caso alguém use também)
+target-app/
 .idea/
 *.iml
-*.iws
-out/
-
-# Sistema operacional
+.vscode/
+.classpath
+.project
+.settings/
+*.log
 .DS_Store
 Thumbs.db
-
-# Arquivos de ambiente/IDE
-*.class
-*.jar
-*.war
-*.ear
-
-# Arquivos de teste temporários
-test-output/
-surefire-reports/
-
-# Arquivos de configuração específicos
-workbench.xmi
-/Eclipse/.metadata
-/Eclipse/.metadata
-/Eclipse/.metadata
-/Eclipse/.metadata
-/Eclipse/.metadata/.plugins
-/Eclipse/.metadata/.plugins/org.eclipse.e4.workbench

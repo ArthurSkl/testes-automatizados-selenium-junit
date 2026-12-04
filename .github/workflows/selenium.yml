@@ -1,37 +1,186 @@
-name: Selenium + JUnit
+name: Selenium + JUnit 5 + Cucumber BDD
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-  selenium-tests:
+  e2e-isolated-full:
+    name: Full BDD Suite (Isolated ERP + PostgreSQL)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
-      - name: Checkout
+      - name: Checkout QA automation repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Checkout target application (ecommerce-controle-estoque)
+        uses: actions/checkout@v4
+        with:
+          repository: ArthurSkl/ecommerce-controle-estoque
+          path: target-app
+
+      - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
+          cache: maven
 
-      - name: Instalar Firefox e xvfb
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: target-app/package-lock.json
+
+      - name: Install target app dependencies
+        working-directory: target-app
+        run: npm ci
+
+      - name: Ensure PostgreSQL client is installed
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb firefox
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y postgresql-client
+          fi
 
-      - name: Rodar testes com Maven
-        working-directory: Eclipse/CursoSelenium
-        run: xvfb-run -a mvn -B -q test
+      - name: Provision PostgreSQL RLS roles and databases
+        env:
+          PGPASSWORD: ci_postgres_password
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -v ON_ERROR_STOP=1 -f target-app/scripts/local-db-setup.sql
 
-      - name: Enviar relatórios dos testes
-        if: failure()
+      - name: Create CI .env for target app
+        working-directory: target-app
+        run: |
+          cat << 'EOF' > .env
+          DATABASE_URL="postgresql://app_runtime:dev_runtime_local_rls_2026@127.0.0.1:5432/ecommerce_estoque_dev"
+          DATABASE_MIGRATION_URL="postgresql://app_migrator:dev_migrator_local_ddl_2026@127.0.0.1:5432/ecommerce_estoque_dev"
+          TEST_DATABASE_URL="postgresql://app_runtime:dev_runtime_local_rls_2026@127.0.0.1:5432/ecommerce_estoque_test"
+          TEST_DATABASE_MIGRATION_URL="postgresql://app_migrator:dev_migrator_local_ddl_2026@127.0.0.1:5432/ecommerce_estoque_test"
+          BETTER_AUTH_SECRET="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          BETTER_AUTH_URL="http://127.0.0.1:3000"
+          CRON_SECRET="0123456789abcdef0123456789abcdef"
+          PAYMENT_WEBHOOK_SECRET="fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+          EOF
+
+      - name: Run Drizzle migrations and seed catalog
+        working-directory: target-app
+        run: |
+          npm run db:migrate:all
+          npm run db:seed
+
+      - name: Seed TESTE10 coupon under tenant RLS
+        env:
+          PGPASSWORD: dev_runtime_local_rls_2026
+        run: |
+          psql -h 127.0.0.1 -p 5432 -U app_runtime -d ecommerce_estoque_dev -v ON_ERROR_STOP=1 << 'SQL'
+          DO $$
+          DECLARE
+            v_org_id uuid;
+          BEGIN
+            SELECT id INTO v_org_id FROM organization WHERE slug = 'loja-modelo' LIMIT 1;
+            IF v_org_id IS NULL THEN
+              RAISE EXCEPTION 'Organizacao loja-modelo nao encontrada apos seed.';
+            END IF;
+            PERFORM set_config('app.current_tenant_id', v_org_id::text, true);
+            INSERT INTO coupons (
+              tenant_id, code, description, discount_type, discount_value,
+              min_order_subtotal_cents, is_active, starts_at, created_at, updated_at
+            ) VALUES (
+              v_org_id, 'TESTE10', 'Cupom E2E Selenium BDD', 'PERCENTAGE', 10,
+              0, true, now(), now(), now()
+            )
+            ON CONFLICT (tenant_id, code)
+            DO UPDATE SET is_active = true, discount_value = 10, updated_at = now();
+          END $$;
+          SQL
+
+      - name: Build target Next.js application
+        working-directory: target-app
+        run: npm run build
+
+      - name: Start target application and wait until ready
+        working-directory: target-app
+        run: |
+          nohup npm run start -- -H 127.0.0.1 -p 3000 > ../target-app.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/loja/loja-modelo >/dev/null; then
+              echo "Storefront ready on http://127.0.0.1:3000/loja/loja-modelo"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat ../target-app.log
+          exit 1
+
+      - name: Run full Selenium + JUnit 5 + Cucumber BDD suite
+        run: >-
+          mvn -B test
+          -DbaseUrl=http://127.0.0.1:3000
+          -DtenantSlug=loja-modelo
+          -Dbrowser=chrome
+          -Dheadless=true
+
+      - name: Upload Cucumber HTML report and screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-reports
-          path: Eclipse/CursoSelenium/target/surefire-reports
+          name: selenium-bdd-full-reports
+          path: |
+            target/cucumber-reports/
+            target/surefire-reports/
+            target/screenshots/
+          if-no-files-found: ignore
+
+  smoke-vercel-safe:
+    name: Safe BDD Suite (@safe vs Live Vercel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout QA automation repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run @safe Cucumber scenarios against Vercel demo
+        run: >-
+          mvn -B test
+          -DbaseUrl=https://ecommerce-controle-estoque.vercel.app
+          -DtenantSlug=loja-modelo
+          -Dbrowser=chrome
+          -Dheadless=true
+          -Dcucumber.filter.tags="@safe"
+
+      - name: Upload @safe Cucumber HTML report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-bdd-vercel-safe-reports
+          path: |
+            target/cucumber-reports/
+            target/surefire-reports/
+            target/screenshots/
+          if-no-files-found: ignore
