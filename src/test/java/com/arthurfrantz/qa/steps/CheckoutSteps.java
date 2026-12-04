@@ -46,7 +46,7 @@ public class CheckoutSteps {
 
     @Então("devo visualizar uma mensagem de erro informando que o cupom é inválido")
     public void devoVisualizarUmaMensagemDeErroInformandoQueOCupomEInvalido() {
-        String toast = checkoutPage().waitToastText();
+        String toast = checkoutPage().waitErrorToastContaining("cupom");
         assertTrue(
             toast.toLowerCase().contains("cupom") && toast.toLowerCase().contains("inválido"),
             "Mensagem inesperada para cupom invalido: " + toast

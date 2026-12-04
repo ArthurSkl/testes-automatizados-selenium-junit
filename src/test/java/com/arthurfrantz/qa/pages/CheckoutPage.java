@@ -1,9 +1,11 @@
 package com.arthurfrantz.qa.pages;
 
 import com.arthurfrantz.qa.core.BasePage;
+import java.util.Locale;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 
 public class CheckoutPage extends BasePage {
 
@@ -23,7 +25,8 @@ public class CheckoutPage extends BasePage {
         By.xpath("//button[@type='submit' and contains(normalize-space(), 'Confirmar e Finalizar Pedido')]");
     private static final By DISCOUNT_SUMMARY_LABEL =
         By.xpath("//span[starts-with(normalize-space(), 'Desconto (')]");
-    private static final By TOAST_MESSAGE = By.cssSelector("[data-sonner-toast]");
+    private static final By ERROR_TOAST = By.cssSelector("[data-sonner-toast][data-type='error']");
+    private static final By ANY_TOAST = By.cssSelector("[data-sonner-toast]");
 
     public CheckoutPage(WebDriver driver) {
         super(driver);
@@ -71,8 +74,23 @@ public class CheckoutPage extends BasePage {
         return !driver.findElements(DISCOUNT_SUMMARY_LABEL).isEmpty();
     }
 
-    public String waitToastText() {
-        return waitVisible(TOAST_MESSAGE).getText().trim();
+    public String waitErrorToastContaining(String keyword) {
+        String needle = keyword.toLowerCase(Locale.ROOT);
+        return wait.until(d -> {
+            for (WebElement toast : d.findElements(ERROR_TOAST)) {
+                String text = toast.getText().trim();
+                if (toast.isDisplayed() && text.toLowerCase(Locale.ROOT).contains(needle)) {
+                    return text;
+                }
+            }
+            for (WebElement toast : d.findElements(ANY_TOAST)) {
+                String text = toast.getText().trim();
+                if (toast.isDisplayed() && text.toLowerCase(Locale.ROOT).contains(needle)) {
+                    return text;
+                }
+            }
+            return null;
+        });
     }
 
     public void selectPixPayment() {
